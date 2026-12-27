@@ -94,3 +94,38 @@ assert_eq!(LongestProcessingTime.balance(&lengths, count),
 
 Standalone balancing targets a bin count without enforcing capacity.
 Use `seqpack::pack` when both balancing and capacity checks are required.
+
+## Benchmarks
+
+Criterion is a development dependency. Run the suite in test mode to check
+all workloads once, then time a single group or the full suite.
+
+```sh
+cargo bench --locked --bench packing -- --test
+cargo bench --locked --bench packing -- '^uniform/2048/8192/'
+cargo bench --locked --bench packing
+```
+
+Benchmark IDs follow `distribution/sequences/capacity/strategy/operation`.
+Each sweep changes one setting from the uniform 2,048-sequence, 8,192-token
+workload. The input generator uses a fixed seed.
+
+| Sweep | Values |
+| --- | --- |
+| Sequence count | 128, 512, 2,048, 8,192, 32,768 |
+| Capacity | 4,096, 8,192, 32,768, 131,072 |
+| Length distribution | Uniform, long tail (mostly short), bimodal (bottom and top eighths) |
+
+All lengths are positive and scale with capacity. Generation and correctness
+checks run outside the timed loop. Throughput is measured in sequences per
+second. Timings include any sorting and output allocation performed by the API.
+
+- Compare `ff`, `ffd` and `bfd` using `pack` for full placement or `count` for
+  bin counts only. Compare `pack` against `scan` for equivalent output.
+- Compare `lpt/balance` against `lpt/scan` with the same precomputed BFD count.
+- Compare `balanced/shared-sort` with `balanced/composed` for BFD followed by
+  LPT with a target multiple of eight.
+
+The suite checks exact results against linear scans through 8,192 sequences.
+It skips quadratic baselines at 32,768 and checks both balanced APIs against
+each other at every size.

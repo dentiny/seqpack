@@ -1,0 +1,96 @@
+use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use seqpack::{
+    BalancingPolicy, BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing, LongestProcessingTime,
+    Packer, PackingPolicy, pack,
+};
+use std::hint::black_box;
+mod support;
+use support::{Shape, scan_bfd, scan_ff, scan_ffd, scan_lpt};
+
+// Generic calls keep each concrete policy eligible for inlining.
+fn policy<P: PackingPolicy>(
+    group: &mut criterion::BenchmarkGroup<'_, criterion::measurement::WallTime>,
+    name: &str,
+    policy: P,
+    lengths: &[usize],
+    cap: usize,
+    scan: impl Fn(&[usize], usize) -> Bins,
+) {
+    group.bench_function(format!("{name}/pack"), |b| {
+        b.iter(|| policy.pack(black_box(lengths), cap))
+    });
+    group.bench_function(format!("{name}/count"), |b| {
+        b.iter(|| policy.bin_count(black_box(lengths), cap))
+    });
+    if lengths.len() <= 8192 {
+        let expected = scan(lengths, cap);
+        assert_eq!(policy.pack(lengths, cap), expected);
+        assert_eq!(policy.bin_count(lengths, cap), expected.len());
+        group.bench_function(format!("{name}/scan"), |b| {
+            b.iter(|| scan(black_box(lengths), cap))
+        });
+    }
+}
+
+fn workload(c: &mut Criterion, shape: Shape, n: usize, cap: usize) {
+    let data = shape.lengths(n, cap);
+    let lengths = data.as_slice();
+    let count = BestFitDecreasing.bin_count(lengths, cap);
+    let mut group = c.benchmark_group(format!("{}/{n}/{cap}", shape.name()));
+    group.throughput(Throughput::Elements(n as u64));
+
+    policy(&mut group, "ff", FirstFit, lengths, cap, scan_ff);
+    policy(
+        &mut group,
+        "ffd",
+        FirstFitDecreasing,
+        lengths,
+        cap,
+        scan_ffd,
+    );
+    policy(&mut group, "bfd", BestFitDecreasing, lengths, cap, scan_bfd);
+
+    group.bench_function("lpt/balance", |b| {
+        b.iter(|| {
+            LongestProcessingTime
+                .balance(black_box(lengths), count)
+                .unwrap()
+        })
+    });
+    if n <= 8192 {
+        assert_eq!(
+            LongestProcessingTime.balance(lengths, count).unwrap(),
+            scan_lpt(lengths, count)
+        );
+        group.bench_function("lpt/scan", |b| {
+            b.iter(|| scan_lpt(black_box(lengths), count))
+        });
+    }
+
+    let packer = Packer::new(BestFitDecreasing)
+        .with_capacity(cap)
+        .with_multiple(8);
+    assert_eq!(packer.pack(lengths), pack(lengths, cap, 8));
+    group.bench_function("balanced/shared-sort", |b| {
+        b.iter(|| pack(black_box(lengths), cap, 8))
+    });
+    group.bench_function("balanced/composed", |b| {
+        b.iter(|| packer.pack(black_box(lengths)))
+    });
+    group.finish();
+}
+
+fn benchmarks(c: &mut Criterion) {
+    for n in [128, 512, 2048, 8192, 32768] {
+        workload(c, Shape::Uniform, n, 8192);
+    }
+    for cap in [4096, 32768, 131072] {
+        workload(c, Shape::Uniform, 2048, cap);
+    }
+    for shape in [Shape::LongTail, Shape::Bimodal] {
+        workload(c, shape, 2048, 8192);
+    }
+}
+
+criterion_group!(benches, benchmarks);
+criterion_main!(benches);
