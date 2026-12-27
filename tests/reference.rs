@@ -4,7 +4,7 @@ use seqpack::{
 };
 use std::cmp::Reverse;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Scan {
     CurrentBin,
     CurrentBinDecreasing,
@@ -15,7 +15,13 @@ enum Scan {
 }
 
 // Linear scans keep this independent of the tree and heap implementations.
-fn reference(lengths: &[usize], cap: usize, rule: Scan, multiple: Option<usize>) -> Bins {
+fn reference(
+    lengths: &[usize],
+    cap: usize,
+    rule: Scan,
+    limit: usize,
+    multiple: Option<usize>,
+) -> Bins {
     let mut order: Vec<_> = (0..lengths.len()).collect();
     if matches!(
         rule,
@@ -26,16 +32,15 @@ fn reference(lengths: &[usize], cap: usize, rule: Scan, multiple: Option<usize>)
     let mut bins = Bins::new();
     let mut loads = Vec::new();
     for &i in &order {
-        let mut fits = (0..bins.len()).filter(|&j| loads[j] + lengths[i] <= cap);
+        let fits = |&j: &usize| bins[j].len() < limit && loads[j] + lengths[i] <= cap;
         let fit = match rule {
-            Scan::CurrentBin | Scan::CurrentBinDecreasing => loads
-                .len()
-                .checked_sub(1)
-                .filter(|&j| loads[j] + lengths[i] <= cap),
-            Scan::TightestArrival | Scan::TightestLongestFirst => {
-                fits.min_by_key(|&j| cap - loads[j])
+            Scan::CurrentBin | Scan::CurrentBinDecreasing => {
+                loads.len().checked_sub(1).filter(fits)
             }
-            _ => fits.next(),
+            Scan::TightestArrival | Scan::TightestLongestFirst => {
+                (0..bins.len()).filter(fits).min_by_key(|&j| cap - loads[j])
+            }
+            _ => (0..bins.len()).find(fits),
         };
         let j = fit.unwrap_or_else(|| {
             bins.push(Vec::new());
@@ -90,12 +95,26 @@ fn compare_small_inputs_with_linear_scans() {
         });
         for cap in [0, 3, 6] {
             for (policy, rule) in cases {
-                let expected = reference(&lengths, cap, rule, None);
+                let expected = reference(&lengths, cap, rule, usize::MAX, None);
                 assert_eq!(policy.pack(&lengths, cap), expected);
                 assert_eq!(policy.bin_count(&lengths, cap), expected.len());
+                for limit in [1, 2, 3, 5] {
+                    let expected = reference(&lengths, cap, rule, limit, None);
+                    assert_eq!(
+                        policy.pack_with_limit(&lengths, cap, limit),
+                        Some(expected),
+                        "{rule:?}, lengths={lengths:?}, capacity={cap}, limit={limit}"
+                    );
+                }
             }
             for multiple in [1, 2, 8] {
-                let expected = reference(&lengths, cap, Scan::TightestLongestFirst, Some(multiple));
+                let expected = reference(
+                    &lengths,
+                    cap,
+                    Scan::TightestLongestFirst,
+                    usize::MAX,
+                    Some(multiple),
+                );
                 let composed = Packer::new(BestFitDecreasing)
                     .with_capacity(cap)
                     .with_multiple(multiple);

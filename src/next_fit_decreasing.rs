@@ -20,13 +20,30 @@ pub struct NextFitDecreasing;
 impl PackingPolicy for NextFitDecreasing {
     fn pack(&self, lengths: &[usize], capacity: usize) -> Bins {
         let order = descending(lengths);
-        runs(&order, capacity, |i| lengths[i])
+        runs(&order, capacity, usize::MAX, |i| lengths[i])
             .map(|range| order[range].to_vec())
             .collect()
     }
 
+    fn pack_with_limit(
+        &self,
+        lengths: &[usize],
+        capacity: usize,
+        max_sequences: usize,
+    ) -> Option<Bins> {
+        if max_sequences == 0 {
+            return None;
+        }
+        let order = descending(lengths);
+        Some(
+            runs(&order, capacity, max_sequences, |i| lengths[i])
+                .map(|range| order[range].to_vec())
+                .collect(),
+        )
+    }
+
     fn bin_count(&self, lengths: &[usize], capacity: usize) -> usize {
         let order = descending(lengths);
-        runs(&order, capacity, |i| lengths[i]).count()
+        runs(&order, capacity, usize::MAX, |i| lengths[i]).count()
     }
 }

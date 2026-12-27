@@ -55,6 +55,33 @@ First fit uses a max segment tree and best fit uses an ordered set of
 and O(n) space before balancing. Each balancing attempt adds O(n log(n+1))
 time using a min-heap.
 
+## Limiting sequences per bin
+
+Use `pack_with_limit` to bound both token load and sequence count. Each of the
+six built-in policies closes a bin when it reaches the sequence limit. Even
+a zero-length sequence uses one slot. Oversized sequences remain singletons.
+
+```rust
+use seqpack::{NextFitDecreasing, Packer, PackingPolicy};
+
+let lengths = [1, 4, 2, 3];
+let bins = NextFitDecreasing.pack_with_limit(&lengths, 10, 2).unwrap();
+assert_eq!(bins, vec![vec![1, 3], vec![2, 0]]);
+
+let packer = Packer::new(NextFitDecreasing)
+    .with_capacity(10)
+    .with_max_sequences_per_bin(2);
+let balanced = packer.pack(&lengths).unwrap();
+assert!(balanced.iter().all(|bin| bin.len() <= 2));
+```
+
+The limit defaults to unlimited. An explicit zero returns `None`. Custom
+packing policies inherit a default that splits each bin into consecutive
+chunks. If balancing exceeds the sequence limit, the packer returns the
+initial limited placement, which may miss the requested bin-count multiple.
+For a limited count, use the returned bins' length. The existing
+`bin_count` method measures unrestricted placement.
+
 ## Combining policies
 
 `Packer` uses the chosen packing policy to determine the initial count and
@@ -183,6 +210,7 @@ All lengths are positive and scale with capacity. Generation and correctness
 checks run outside the timed loop. Throughput is measured in sequences per
 second. Timings include any sorting and output allocation performed by the API.
 
+- Measure `limited/nfd-4` and `limited/bfd-4` with at most four sequences per bin.
 - Measure `stats/from-bins` on precomputed balanced bins.
 - Compare `nf/pack` and `nf/count` for the single-pass next-fit policy.
 - Compare `nfd/pack` and `nfd/count` with stable sorting included in both.
