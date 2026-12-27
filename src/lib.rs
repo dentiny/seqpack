@@ -1,6 +1,7 @@
 //! Deterministic packing of sequence indices by token length.
 
 mod balance;
+mod best_fit;
 mod best_fit_decreasing;
 mod first_fit;
 mod first_fit_decreasing;
@@ -11,6 +12,7 @@ mod policy;
 mod segment_tree;
 
 pub use balance::pack;
+pub use best_fit::BestFit;
 pub use best_fit_decreasing::BestFitDecreasing;
 pub use first_fit::FirstFit;
 pub use first_fit_decreasing::FirstFitDecreasing;

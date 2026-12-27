@@ -1,11 +1,11 @@
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use seqpack::{
-    BalancingPolicy, BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing, LongestProcessingTime,
-    Packer, PackingPolicy, pack,
+    BalancingPolicy, BestFit, BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing,
+    LongestProcessingTime, Packer, PackingPolicy, pack,
 };
 use std::hint::black_box;
 mod support;
-use support::{Shape, scan_bfd, scan_ff, scan_ffd, scan_lpt};
+use support::{Shape, scan_bf, scan_bfd, scan_ff, scan_ffd, scan_lpt};
 
 // Generic calls keep each concrete policy eligible for inlining.
 fn policy<P: PackingPolicy>(
@@ -48,6 +48,7 @@ fn workload(c: &mut Criterion, shape: Shape, n: usize, cap: usize) {
         cap,
         scan_ffd,
     );
+    policy(&mut group, "bf", BestFit, lengths, cap, scan_bf);
     policy(&mut group, "bfd", BestFitDecreasing, lengths, cap, scan_bfd);
 
     group.bench_function("lpt/balance", |b| {

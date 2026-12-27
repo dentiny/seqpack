@@ -58,6 +58,10 @@ pub fn scan_ffd(lengths: &[usize], cap: usize) -> Bins {
     scan(lengths, cap, descending(lengths), false)
 }
 
+pub fn scan_bf(lengths: &[usize], cap: usize) -> Bins {
+    scan(lengths, cap, 0..lengths.len(), true)
+}
+
 pub fn scan_bfd(lengths: &[usize], cap: usize) -> Bins {
     scan(lengths, cap, descending(lengths), true)
 }
