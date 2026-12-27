@@ -7,6 +7,7 @@ mod first_fit_decreasing;
 mod lpt;
 mod packing;
 mod policy;
+mod segment_tree;
 
 pub use balance::pack;
 pub use best_fit_decreasing::BestFitDecreasing;
