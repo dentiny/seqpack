@@ -2,6 +2,7 @@
 
 mod balance;
 mod packing;
+mod segment_tree;
 
 pub use balance::pack;
 pub use packing::{Algorithm, Bins, bin_count, pack_with};
