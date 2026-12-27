@@ -1,6 +1,6 @@
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use seqpack::{
-    BalancingPolicy, BestFit, BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing,
+    BalancingPolicy, BestFit, BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing, KarmarkarKarp,
     LongestProcessingTime, NextFit, NextFitDecreasing, Packer, PackingPolicy, pack,
 };
 use std::hint::black_box;
@@ -79,6 +79,22 @@ fn workload(c: &mut Criterion, shape: Shape, n: usize, cap: usize) {
         );
         group.bench_function("lpt/scan", |b| {
             b.iter(|| scan_lpt(black_box(lengths), count))
+        });
+    }
+
+    // Use a fixed rank count for comparable balancing workloads. Every
+    // benchmark size is divisible by eight, including the equal-size case.
+    group.bench_function("ranks-8/lpt", |b| {
+        b.iter(|| {
+            LongestProcessingTime
+                .balance(black_box(lengths), 8)
+                .unwrap()
+        })
+    });
+    for (name, equal_size) in [("kk", false), ("kk-equal", true)] {
+        let policy = KarmarkarKarp { equal_size };
+        group.bench_function(format!("ranks-8/{name}"), |b| {
+            b.iter(|| policy.balance(black_box(lengths), 8).unwrap())
         });
     }
 
