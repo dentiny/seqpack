@@ -30,6 +30,13 @@ pub(crate) fn collect(
     bins
 }
 
+/// Process `indices` in the supplied order and return the number of bins created.
+///
+/// Place each sequence in the earliest bin with enough room, opening a new bin
+/// if none fits. Oversized sequences get singleton bins that stay out of the tree.
+///
+/// Call `emit(bin_id, sequence_index)` once per placement. A no-op callback lets
+/// `bin_count` reuse the same logic without storing the assignments.
 pub(crate) fn place(
     lengths: &[usize],
     capacity: usize,
