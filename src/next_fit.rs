@@ -1,0 +1,49 @@
+use crate::{Bins, PackingPolicy};
+use std::ops::Range;
+
+/// Pack contiguous runs of sequences in input order. Once a sequence
+/// starts a new bin, earlier bins stay closed.
+///
+/// Runs in linear time with constant auxiliary space beyond the output.
+///
+/// ```
+/// use seqpack::{NextFit, PackingPolicy};
+///
+/// // The last 4 would fit in the first bin, but that bin is closed.
+/// let lengths = [6, 7, 4];
+/// assert_eq!(NextFit.pack(&lengths, 10), vec![vec![0], vec![1], vec![2]]);
+/// assert_eq!(NextFit.bin_count(&lengths, 10), 3);
+/// ```
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NextFit;
+
+impl PackingPolicy for NextFit {
+    fn pack(&self, lengths: &[usize], capacity: usize) -> Bins {
+        runs(lengths, capacity).map(Iterator::collect).collect()
+    }
+
+    fn bin_count(&self, lengths: &[usize], capacity: usize) -> usize {
+        runs(lengths, capacity).count()
+    }
+}
+
+/// Yield the maximal range for each bin. Always consume the first item so
+/// oversized sequences form singletons, even when followed by a zero.
+fn runs(lengths: &[usize], capacity: usize) -> impl Iterator<Item = Range<usize>> {
+    let mut end = 0;
+    std::iter::from_fn(move || {
+        let start = end;
+        let first = *lengths.get(start)?;
+        end += 1;
+        if let Some(mut room) = capacity.checked_sub(first) {
+            while let Some(&size) = lengths.get(end) {
+                if size > room {
+                    break;
+                }
+                room -= size;
+                end += 1;
+            }
+        }
+        Some(start..end)
+    })
+}

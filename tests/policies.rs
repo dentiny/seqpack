@@ -1,4 +1,12 @@
-use seqpack::{BestFit, FirstFit, PackingPolicy};
+use seqpack::{BestFit, FirstFit, NextFit, PackingPolicy};
+
+#[test]
+fn next_fit_never_reopens_a_closed_bin() {
+    let lengths = [6, 7, 4, 6, 0, 11, 0, 2];
+    let expected = vec![vec![0], vec![1], vec![2, 3, 4], vec![5], vec![6, 7]];
+    assert_eq!(NextFit.pack(&lengths, 10), expected);
+    assert_eq!(NextFit.bin_count(&lengths, 10), expected.len());
+}
 
 #[test]
 fn first_fit_preserves_arrival_order() {
