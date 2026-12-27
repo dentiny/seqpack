@@ -1,4 +1,4 @@
-// Leaves follow bin creation order. None excludes unused and oversized
+// Leaves follow bin creation order. None excludes unused, closed and oversized
 // bins, whereas Some(0) still accepts a zero-length sequence.
 pub(crate) struct SegmentTree {
     base: usize,
@@ -28,9 +28,9 @@ impl SegmentTree {
         Some((self.room[node]?, node - self.base))
     }
 
-    pub(crate) fn update(&mut self, id: usize, remaining: usize) {
+    pub(crate) fn update(&mut self, id: usize, remaining: Option<usize>) {
         let mut node = self.base + id;
-        self.room[node] = Some(remaining);
+        self.room[node] = remaining;
         while node > 1 {
             node /= 2;
             self.room[node] = self.room[node * 2].max(self.room[node * 2 + 1]);

@@ -39,6 +39,21 @@ fn workload(c: &mut Criterion, shape: Shape, n: usize, cap: usize) {
     let mut group = c.benchmark_group(format!("{}/{n}/{cap}", shape.name()));
     group.throughput(Throughput::Elements(n as u64));
 
+    group.bench_function("limited/nfd-4", |b| {
+        b.iter(|| {
+            NextFitDecreasing
+                .pack_with_limit(black_box(lengths), cap, 4)
+                .unwrap()
+        })
+    });
+    group.bench_function("limited/bfd-4", |b| {
+        b.iter(|| {
+            BestFitDecreasing
+                .pack_with_limit(black_box(lengths), cap, 4)
+                .unwrap()
+        })
+    });
+
     group.bench_function("nf/pack", |b| {
         b.iter(|| NextFit.pack(black_box(lengths), cap))
     });

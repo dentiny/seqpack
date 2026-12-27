@@ -19,13 +19,29 @@ pub struct NextFit;
 
 impl PackingPolicy for NextFit {
     fn pack(&self, lengths: &[usize], capacity: usize) -> Bins {
-        runs(lengths, capacity, |size| size)
+        runs(lengths, capacity, usize::MAX, |size| size)
             .map(Iterator::collect)
             .collect()
     }
 
+    fn pack_with_limit(
+        &self,
+        lengths: &[usize],
+        capacity: usize,
+        max_sequences: usize,
+    ) -> Option<Bins> {
+        if max_sequences == 0 {
+            return None;
+        }
+        Some(
+            runs(lengths, capacity, max_sequences, |size| size)
+                .map(Iterator::collect)
+                .collect(),
+        )
+    }
+
     fn bin_count(&self, lengths: &[usize], capacity: usize) -> usize {
-        runs(lengths, capacity, |size| size).count()
+        runs(lengths, capacity, usize::MAX, |size| size).count()
     }
 }
 
@@ -35,6 +51,7 @@ impl PackingPolicy for NextFit {
 pub(crate) fn runs(
     items: &[usize],
     capacity: usize,
+    max_sequences: usize,
     length_of: impl Fn(usize) -> usize,
 ) -> impl Iterator<Item = Range<usize>> {
     let mut end = 0;
@@ -43,7 +60,8 @@ pub(crate) fn runs(
         let first = length_of(*items.get(start)?);
         end += 1;
         if let Some(mut room) = capacity.checked_sub(first) {
-            while let Some(&item) = items.get(end) {
+            let stop = start.saturating_add(max_sequences).min(items.len());
+            for &item in &items[end..stop] {
                 let size = length_of(item);
                 if size > room {
                     break;

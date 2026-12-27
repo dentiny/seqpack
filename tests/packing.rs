@@ -30,6 +30,13 @@ fn boundaries() {
     ];
     for policy in policies {
         assert_eq!(policy.bin_count(&[], 0), 0);
+        assert_eq!(policy.pack_with_limit(&[], 10, 0), None);
+        assert_eq!(policy.pack_with_limit(&[1], 10, 0), None);
+        assert_eq!(policy.pack_with_limit(&[], 0, 1), Some(vec![]));
+        assert_eq!(
+            policy.pack_with_limit(&[usize::MAX, 0, 0], usize::MAX, 2),
+            Some(vec![vec![0, 1], vec![2]])
+        );
         assert_eq!(policy.pack(&[9, 0, 0], 0), vec![vec![0], vec![1, 2]]);
         assert_eq!(policy.bin_count(&[usize::MAX, 1], usize::MAX), 2);
     }
