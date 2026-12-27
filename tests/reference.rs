@@ -1,12 +1,13 @@
 use seqpack::{
-    BestFit, BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing, NextFit, Packer, PackingPolicy,
-    pack,
+    BestFit, BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing, NextFit, NextFitDecreasing,
+    Packer, PackingPolicy, pack,
 };
 use std::cmp::Reverse;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Scan {
     CurrentBin,
+    CurrentBinDecreasing,
     Arrival,
     LongestFirst,
     TightestArrival,
@@ -16,7 +17,10 @@ enum Scan {
 // Linear scans keep this independent of the tree and heap implementations.
 fn reference(lengths: &[usize], cap: usize, rule: Scan, multiple: Option<usize>) -> Bins {
     let mut order: Vec<_> = (0..lengths.len()).collect();
-    if matches!(rule, Scan::LongestFirst | Scan::TightestLongestFirst) {
+    if matches!(
+        rule,
+        Scan::CurrentBinDecreasing | Scan::LongestFirst | Scan::TightestLongestFirst
+    ) {
         order.sort_by_key(|&i| Reverse(lengths[i]));
     }
     let mut bins = Bins::new();
@@ -24,7 +28,7 @@ fn reference(lengths: &[usize], cap: usize, rule: Scan, multiple: Option<usize>)
     for &i in &order {
         let mut fits = (0..bins.len()).filter(|&j| loads[j] + lengths[i] <= cap);
         let fit = match rule {
-            Scan::CurrentBin => loads
+            Scan::CurrentBin | Scan::CurrentBinDecreasing => loads
                 .len()
                 .checked_sub(1)
                 .filter(|&j| loads[j] + lengths[i] <= cap),
@@ -69,8 +73,9 @@ fn reference(lengths: &[usize], cap: usize, rule: Scan, multiple: Option<usize>)
 
 #[test]
 fn compare_small_inputs_with_linear_scans() {
-    let cases: [(&dyn PackingPolicy, Scan); 5] = [
+    let cases: [(&dyn PackingPolicy, Scan); 6] = [
         (&NextFit, Scan::CurrentBin),
+        (&NextFitDecreasing, Scan::CurrentBinDecreasing),
         (&FirstFit, Scan::Arrival),
         (&FirstFitDecreasing, Scan::LongestFirst),
         (&BestFit, Scan::TightestArrival),

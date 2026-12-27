@@ -1,5 +1,6 @@
 use seqpack::{
-    BestFit, BestFitDecreasing, FirstFit, FirstFitDecreasing, NextFit, PackingPolicy, pack,
+    BestFit, BestFitDecreasing, FirstFit, FirstFitDecreasing, NextFit, NextFitDecreasing,
+    PackingPolicy, pack,
 };
 
 #[test]
@@ -19,12 +20,13 @@ fn stable_placement() {
 
 #[test]
 fn boundaries() {
-    let policies: [&dyn PackingPolicy; 5] = [
+    let policies: [&dyn PackingPolicy; 6] = [
         &FirstFit,
         &FirstFitDecreasing,
         &BestFit,
         &BestFitDecreasing,
         &NextFit,
+        &NextFitDecreasing,
     ];
     for policy in policies {
         assert_eq!(policy.bin_count(&[], 0), 0);

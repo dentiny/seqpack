@@ -19,24 +19,32 @@ pub struct NextFit;
 
 impl PackingPolicy for NextFit {
     fn pack(&self, lengths: &[usize], capacity: usize) -> Bins {
-        runs(lengths, capacity).map(Iterator::collect).collect()
+        runs(lengths, capacity, |size| size)
+            .map(Iterator::collect)
+            .collect()
     }
 
     fn bin_count(&self, lengths: &[usize], capacity: usize) -> usize {
-        runs(lengths, capacity).count()
+        runs(lengths, capacity, |size| size).count()
     }
 }
 
-/// Yield the maximal range for each bin. Always consume the first item so
+/// Yield ranges into the input slice, which holds either lengths or sorted
+/// indices. Always consume the first item so
 /// oversized sequences form singletons, even when followed by a zero.
-fn runs(lengths: &[usize], capacity: usize) -> impl Iterator<Item = Range<usize>> {
+pub(crate) fn runs(
+    items: &[usize],
+    capacity: usize,
+    length_of: impl Fn(usize) -> usize,
+) -> impl Iterator<Item = Range<usize>> {
     let mut end = 0;
     std::iter::from_fn(move || {
         let start = end;
-        let first = *lengths.get(start)?;
+        let first = length_of(*items.get(start)?);
         end += 1;
         if let Some(mut room) = capacity.checked_sub(first) {
-            while let Some(&size) = lengths.get(end) {
+            while let Some(&item) = items.get(end) {
+                let size = length_of(item);
                 if size > room {
                     break;
                 }

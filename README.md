@@ -20,6 +20,7 @@ assert_eq!(FirstFitDecreasing.bin_count(&lengths, 5), 2);
 | Rust API | Placement |
 | --- | --- |
 | `NextFit` | Only the current bin, preserving contiguous input order |
+| `NextFitDecreasing` | Only the current bin after sorting longest first |
 | `FirstFit` | First feasible bin in input order |
 | `FirstFitDecreasing` | First feasible bin after sorting longest first |
 | `BestFit` | Tightest feasible bin in input order |
@@ -45,6 +46,9 @@ Zero-length items fit even in full bins.
 Next fit takes O(n) time and O(1) auxiliary space beyond the output.
 For example, with capacity 10 and lengths `[6, 7, 4]`, it creates three bins.
 First fit can put the last sequence back into the first bin and uses two.
+
+Next fit decreasing stably sorts the original indices before the same linear
+pass. Both placement and counting use O(n log n) time and O(n) ordering space.
 
 First fit uses a max segment tree and best fit uses an ordered set of
 (remaining capacity, bin index) pairs. These strategies take O(n log n) time
@@ -127,6 +131,7 @@ checks run outside the timed loop. Throughput is measured in sequences per
 second. Timings include any sorting and output allocation performed by the API.
 
 - Compare `nf/pack` and `nf/count` for the single-pass next-fit policy.
+- Compare `nfd/pack` and `nfd/count` with stable sorting included in both.
 - Compare `ff`, `ffd`, `bf` and `bfd` using `pack` for full placement or `count` for
   bin counts only. Compare `pack` against `scan` for equivalent output.
 - Compare `lpt/balance` against `lpt/scan` with the same precomputed BFD count.
