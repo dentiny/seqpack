@@ -105,6 +105,32 @@ assert_eq!(LongestProcessingTime.balance(&lengths, count),
 Standalone balancing targets a bin count without enforcing capacity.
 Use `seqpack::pack` when both balancing and capacity checks are required.
 
+## Multiway load balancing
+
+`KarmarkarKarp` repeatedly combines the two partitions with the largest
+difference between heaviest and lightest bins. It pairs heavy bins with light
+ones to reduce the load gap. The heuristic does not guarantee an optimal split.
+
+```rust
+use seqpack::{BalancingPolicy, KarmarkarKarp};
+
+let lengths = [8, 7, 6, 5, 4, 3];
+let equal = KarmarkarKarp { equal_size: true };
+let bins = equal.balance(&lengths, 3).unwrap();
+assert!(bins.iter().all(|bin| bin.len() == 2));
+assert!(bins.iter().all(|bin| bin.iter().map(|&i| lengths[i]).sum::<usize>() == 11));
+assert_eq!(equal.balance(&lengths, 4), None);
+```
+
+`KarmarkarKarp::default()` allows different item counts. With `equal_size`,
+each rank gets the same number of sequences and an indivisible count returns
+`None`. Both modes reject a zero target, omit empty bins and return original
+indices in deterministic merge order, with the heaviest bins first.
+
+Use `balance` directly for a strict equal-count split. When used with
+`Packer`, the capacity fallback can return the initial packing with unequal
+counts. The cost of merging grows with the number of ranks.
+
 ## Benchmarks
 
 Criterion is a development dependency. Run the suite in test mode to check
@@ -135,6 +161,7 @@ second. Timings include any sorting and output allocation performed by the API.
 - Compare `ff`, `ffd`, `bf` and `bfd` using `pack` for full placement or `count` for
   bin counts only. Compare `pack` against `scan` for equivalent output.
 - Compare `lpt/balance` against `lpt/scan` with the same precomputed BFD count.
+- Compare `ranks-8/lpt`, `ranks-8/kk` and `ranks-8/kk-equal` at eight ranks.
 - Compare `balanced/shared-sort` with `balanced/composed` for BFD followed by
   LPT with a target multiple of eight.
 
