@@ -1,4 +1,4 @@
-use seqpack::{BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing, PackingPolicy, pack};
+use seqpack::{BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing, Packer, PackingPolicy, pack};
 use std::cmp::Reverse;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -78,6 +78,10 @@ fn compare_small_inputs_with_linear_scans() {
             }
             for multiple in [1, 2, 8] {
                 let expected = reference(&lengths, cap, Scan::TightestFit, Some(multiple));
+                let composed = Packer::new(BestFitDecreasing)
+                    .with_capacity(cap)
+                    .with_multiple(multiple);
+                assert_eq!(composed.pack(&lengths), Some(expected.clone()));
                 assert_eq!(pack(&lengths, cap, multiple), Some(expected));
             }
         }
