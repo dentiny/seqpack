@@ -1,0 +1,12 @@
+use seqpack::{FirstFit, PackingPolicy};
+
+#[test]
+fn first_fit_preserves_arrival_order() {
+    let policy: &dyn PackingPolicy = &FirstFit;
+    let lengths = [4, 3, 6, 7];
+    assert_eq!(
+        policy.pack(&lengths, 10),
+        vec![vec![0, 1], vec![2], vec![3]]
+    );
+    assert_eq!(policy.bin_count(&lengths, 10), 3);
+}

@@ -5,3 +5,8 @@ mod packing;
 
 pub use balance::pack;
 pub use packing::{Algorithm, Bins, bin_count, pack_with};
+
+mod first_fit;
+mod policy;
+pub use first_fit::FirstFit;
+pub use policy::PackingPolicy;
