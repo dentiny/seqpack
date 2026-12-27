@@ -1,3 +1,4 @@
+use crate::segment_tree::SegmentTree;
 use crate::{Bins, PackingPolicy};
 
 /// Place each sequence in the earliest feasible bin, in input order.
@@ -49,44 +50,4 @@ pub(crate) fn place(
         emit(id, i);
     }
     count
-}
-
-// Leaves follow bin creation order. None excludes unused and oversized
-// bins, whereas Some(0) still accepts a zero-length sequence.
-struct SegmentTree {
-    base: usize,
-    room: Vec<Option<usize>>,
-}
-
-impl SegmentTree {
-    fn new(n: usize) -> Self {
-        let base = n.next_power_of_two();
-        Self {
-            base,
-            room: vec![None; 2 * base],
-        }
-    }
-
-    fn find(&self, size: usize) -> Option<(usize, usize)> {
-        if self.room[1]? < size {
-            return None;
-        }
-        let mut node = 1;
-        while node < self.base {
-            node *= 2;
-            if self.room[node] < Some(size) {
-                node += 1;
-            }
-        }
-        Some((self.room[node]?, node - self.base))
-    }
-
-    fn update(&mut self, id: usize, remaining: usize) {
-        let mut node = self.base + id;
-        self.room[node] = Some(remaining);
-        while node > 1 {
-            node /= 2;
-            self.room[node] = self.room[node * 2].max(self.room[node * 2 + 1]);
-        }
-    }
 }
