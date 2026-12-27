@@ -15,16 +15,33 @@ pub fn pack(lengths: &[usize], capacity: usize, multiple: usize) -> Option<Bins>
     }
     let indices = descending(lengths);
     let tight = collect_bins(lengths, &indices, capacity);
-    let mut n = tight.len().div_ceil(multiple).saturating_mul(multiple);
+    rebalance(lengths, capacity, multiple, tight, |n| {
+        Some(LongestProcessingTime.spread(lengths, &indices, n))
+    })
+}
+
+/// Try aligned bin counts until the placement fits. If the initial count
+/// already aligned or no more bins can help, keep the original placement.
+pub(crate) fn rebalance(
+    lengths: &[usize],
+    capacity: usize,
+    multiple: usize,
+    initial: Bins,
+    mut balance: impl FnMut(usize) -> Option<Bins>,
+) -> Option<Bins> {
+    if initial.is_empty() {
+        return Some(initial);
+    }
+    let mut n = initial.len().div_ceil(multiple).saturating_mul(multiple);
     loop {
-        let bins = LongestProcessingTime.spread(lengths, &indices, n);
+        let bins = balance(n)?;
         if bins.iter().all(|b| {
             b.len() == 1 || b.iter().map(|&i| lengths[i] as u128).sum::<u128>() <= capacity as u128
         }) {
             return Some(bins);
         }
-        if n == tight.len() || n >= lengths.len() {
-            return Some(tight);
+        if n == initial.len() || n >= lengths.len() {
+            return Some(initial);
         }
         n = n.saturating_add(multiple);
     }

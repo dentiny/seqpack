@@ -45,6 +45,30 @@ First fit uses a max segment tree and best fit uses an ordered set of
 and O(n) space before balancing. Each balancing attempt adds O(n log(n+1))
 time using a min-heap.
 
+## Combining policies
+
+`Packer` uses the chosen packing policy to determine the initial count and
+fallback bins. The balancer then assigns the original sequences to the target
+number of bins. The placement can change even when the count stays the same.
+
+```rust
+use seqpack::{FirstFit, LongestProcessingTime, Packer};
+
+let packer = Packer::new(FirstFit)
+    .with_balancer(LongestProcessingTime)
+    .with_capacity(10)
+    .with_multiple(2);
+
+// First fit creates three bins. Rounding up to four gives each item its own bin.
+assert_eq!(packer.pack(&[4, 3, 6, 7]).unwrap(), vec![vec![3], vec![2], vec![0], vec![1]]);
+```
+
+The defaults are LPT and a multiple of one. Set the capacity explicitly.
+An unset capacity, a zero multiple, or a balancer returning `None` yields
+`None`. Empty inputs with valid settings return an empty list. For BFD with
+LPT, `seqpack::pack` shares a single sort across placement and balancing.
+Independent policies may sort separately.
+
 ## Development
 
 ```sh
