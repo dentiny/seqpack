@@ -1,4 +1,4 @@
-use crate::{FirstFit, PackingPolicy, first_fit};
+use crate::{FirstFit, FirstFitDecreasing, PackingPolicy};
 use std::cmp::Reverse;
 use std::collections::BTreeSet;
 
@@ -13,11 +13,9 @@ pub enum Algorithm {
     BestFitDecreasing,
 }
 
-pub(crate) fn order(lengths: &[usize], algorithm: Algorithm) -> Vec<usize> {
+pub(crate) fn descending(lengths: &[usize]) -> Vec<usize> {
     let mut indices: Vec<_> = (0..lengths.len()).collect();
-    if algorithm != Algorithm::FirstFit {
-        indices.sort_by_key(|&i| Reverse(lengths[i]));
-    }
+    indices.sort_by_key(|&i| Reverse(lengths[i]));
     indices
 }
 
@@ -26,12 +24,8 @@ fn place(
     lengths: &[usize],
     indices: &[usize],
     capacity: usize,
-    algorithm: Algorithm,
     mut emit: impl FnMut(usize, usize),
 ) -> usize {
-    if algorithm != Algorithm::BestFitDecreasing {
-        return first_fit::place(lengths, capacity, indices.iter().copied(), emit);
-    }
     let mut available = BTreeSet::<(usize, usize)>::new();
     let mut count = 0;
     for &i in indices {
@@ -50,14 +44,9 @@ fn place(
     count
 }
 
-pub(crate) fn collect_bins(
-    lengths: &[usize],
-    indices: &[usize],
-    capacity: usize,
-    algorithm: Algorithm,
-) -> Bins {
+pub(crate) fn collect_bins(lengths: &[usize], indices: &[usize], capacity: usize) -> Bins {
     let mut bins = Bins::new();
-    place(lengths, indices, capacity, algorithm, |id, i| {
+    place(lengths, indices, capacity, |id, i| {
         if id == bins.len() {
             bins.push(Vec::new());
         }
@@ -68,22 +57,18 @@ pub(crate) fn collect_bins(
 
 /// Pack without rebalancing. Oversized items occupy singleton bins.
 pub fn pack_with(lengths: &[usize], capacity: usize, algorithm: Algorithm) -> Bins {
-    if algorithm == Algorithm::FirstFit {
-        return FirstFit.pack(lengths, capacity);
+    match algorithm {
+        Algorithm::FirstFit => FirstFit.pack(lengths, capacity),
+        Algorithm::FirstFitDecreasing => FirstFitDecreasing.pack(lengths, capacity),
+        Algorithm::BestFitDecreasing => collect_bins(lengths, &descending(lengths), capacity),
     }
-    collect_bins(lengths, &order(lengths, algorithm), capacity, algorithm)
 }
 
 /// Return the exact number of bins for pack_with without building the output.
 pub fn bin_count(lengths: &[usize], capacity: usize, algorithm: Algorithm) -> usize {
-    if algorithm == Algorithm::FirstFit {
-        return FirstFit.bin_count(lengths, capacity);
+    match algorithm {
+        Algorithm::FirstFit => FirstFit.bin_count(lengths, capacity),
+        Algorithm::FirstFitDecreasing => FirstFitDecreasing.bin_count(lengths, capacity),
+        Algorithm::BestFitDecreasing => place(lengths, &descending(lengths), capacity, |_, _| {}),
     }
-    place(
-        lengths,
-        &order(lengths, algorithm),
-        capacity,
-        algorithm,
-        |_, _| {},
-    )
 }

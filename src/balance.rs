@@ -1,4 +1,4 @@
-use crate::packing::{Algorithm, Bins, collect_bins, order};
+use crate::packing::{Bins, collect_bins, descending};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -26,9 +26,8 @@ pub fn pack(lengths: &[usize], capacity: usize, multiple: usize) -> Option<Bins>
     if multiple == 0 {
         return None;
     }
-    let algorithm = Algorithm::BestFitDecreasing;
-    let indices = order(lengths, algorithm);
-    let tight = collect_bins(lengths, &indices, capacity, algorithm);
+    let indices = descending(lengths);
+    let tight = collect_bins(lengths, &indices, capacity);
     let mut n = tight.len().div_ceil(multiple).saturating_mul(multiple);
     loop {
         let bins = spread(lengths, &indices, n);
