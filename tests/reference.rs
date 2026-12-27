@@ -1,10 +1,12 @@
 use seqpack::{
-    BestFit, BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing, Packer, PackingPolicy, pack,
+    BestFit, BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing, NextFit, Packer, PackingPolicy,
+    pack,
 };
 use std::cmp::Reverse;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Scan {
+    CurrentBin,
     Arrival,
     LongestFirst,
     TightestArrival,
@@ -22,6 +24,10 @@ fn reference(lengths: &[usize], cap: usize, rule: Scan, multiple: Option<usize>)
     for &i in &order {
         let mut fits = (0..bins.len()).filter(|&j| loads[j] + lengths[i] <= cap);
         let fit = match rule {
+            Scan::CurrentBin => loads
+                .len()
+                .checked_sub(1)
+                .filter(|&j| loads[j] + lengths[i] <= cap),
             Scan::TightestArrival | Scan::TightestLongestFirst => {
                 fits.min_by_key(|&j| cap - loads[j])
             }
@@ -63,7 +69,8 @@ fn reference(lengths: &[usize], cap: usize, rule: Scan, multiple: Option<usize>)
 
 #[test]
 fn compare_small_inputs_with_linear_scans() {
-    let cases: [(&dyn PackingPolicy, Scan); 4] = [
+    let cases: [(&dyn PackingPolicy, Scan); 5] = [
+        (&NextFit, Scan::CurrentBin),
         (&FirstFit, Scan::Arrival),
         (&FirstFitDecreasing, Scan::LongestFirst),
         (&BestFit, Scan::TightestArrival),

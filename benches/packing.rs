@@ -1,7 +1,7 @@
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use seqpack::{
     BalancingPolicy, BestFit, BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing,
-    LongestProcessingTime, Packer, PackingPolicy, pack,
+    LongestProcessingTime, NextFit, Packer, PackingPolicy, pack,
 };
 use std::hint::black_box;
 mod support;
@@ -38,6 +38,13 @@ fn workload(c: &mut Criterion, shape: Shape, n: usize, cap: usize) {
     let count = BestFitDecreasing.bin_count(lengths, cap);
     let mut group = c.benchmark_group(format!("{}/{n}/{cap}", shape.name()));
     group.throughput(Throughput::Elements(n as u64));
+
+    group.bench_function("nf/pack", |b| {
+        b.iter(|| NextFit.pack(black_box(lengths), cap))
+    });
+    group.bench_function("nf/count", |b| {
+        b.iter(|| NextFit.bin_count(black_box(lengths), cap))
+    });
 
     policy(&mut group, "ff", FirstFit, lengths, cap, scan_ff);
     policy(
