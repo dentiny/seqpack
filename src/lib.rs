@@ -14,6 +14,7 @@ mod packing;
 mod policy;
 mod segment_tree;
 mod stats;
+mod streaming;
 
 pub use balance::pack;
 pub use best_fit::BestFit;
@@ -28,3 +29,4 @@ pub use packer::Packer;
 pub use packing::Bins;
 pub use policy::{BalancingPolicy, PackingPolicy};
 pub use stats::PackingStats;
+pub use streaming::StreamingPacker;

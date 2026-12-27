@@ -1,7 +1,8 @@
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use seqpack::{
     BalancingPolicy, BestFit, BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing, KarmarkarKarp,
-    LongestProcessingTime, NextFit, NextFitDecreasing, Packer, PackingPolicy, PackingStats, pack,
+    LongestProcessingTime, NextFit, NextFitDecreasing, Packer, PackingPolicy, PackingStats,
+    StreamingPacker, pack,
 };
 use std::hint::black_box;
 mod support;
@@ -38,6 +39,22 @@ fn workload(c: &mut Criterion, shape: Shape, n: usize, cap: usize) {
     let count = BestFitDecreasing.bin_count(lengths, cap);
     let mut group = c.benchmark_group(format!("{}/{n}/{cap}", shape.name()));
     group.throughput(Throughput::Elements(n as u64));
+
+    for slots in [4, 32] {
+        group.bench_function(format!("stream/{slots}"), |b| {
+            b.iter(|| {
+                let mut stream = StreamingPacker::new(cap, slots).unwrap();
+                for &length in black_box(lengths) {
+                    if let Some(bin) = stream.push(length) {
+                        black_box(bin);
+                    }
+                }
+                for bin in stream.finish() {
+                    black_box(bin);
+                }
+            })
+        });
+    }
 
     group.bench_function("limited/nfd-4", |b| {
         b.iter(|| {
