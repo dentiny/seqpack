@@ -18,3 +18,11 @@ fn decreasing_order_retains_original_indices() {
     assert_eq!(policy.pack(&lengths, 10), vec![vec![3, 1], vec![2, 0]]);
     assert_eq!(policy.bin_count(&lengths, 10), 2);
 }
+
+#[test]
+fn best_fit_prefers_tighter_later_bin() {
+    let lengths = [8, 6, 3, 1];
+    let policy = seqpack::BestFitDecreasing;
+    assert_eq!(policy.pack(&lengths, 10), vec![vec![0], vec![1, 2, 3]]);
+    assert_eq!(policy.bin_count(&lengths, 10), 2);
+}
