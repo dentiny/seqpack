@@ -21,6 +21,7 @@ assert_eq!(FirstFitDecreasing.bin_count(&lengths, 5), 2);
 | --- | --- |
 | `FirstFit` | First feasible bin in input order |
 | `FirstFitDecreasing` | First feasible bin after sorting longest first |
+| `BestFit` | Tightest feasible bin in input order |
 | `BestFitDecreasing` | Tightest feasible bin after sorting longest first |
 
 Import `PackingPolicy` to call `policy.pack(lengths, capacity)` or
@@ -120,7 +121,7 @@ All lengths are positive and scale with capacity. Generation and correctness
 checks run outside the timed loop. Throughput is measured in sequences per
 second. Timings include any sorting and output allocation performed by the API.
 
-- Compare `ff`, `ffd` and `bfd` using `pack` for full placement or `count` for
+- Compare `ff`, `ffd`, `bf` and `bfd` using `pack` for full placement or `count` for
   bin counts only. Compare `pack` against `scan` for equivalent output.
 - Compare `lpt/balance` against `lpt/scan` with the same precomputed BFD count.
 - Compare `balanced/shared-sort` with `balanced/composed` for BFD followed by

@@ -1,4 +1,4 @@
-use seqpack::{FirstFit, PackingPolicy};
+use seqpack::{BestFit, FirstFit, PackingPolicy};
 
 #[test]
 fn first_fit_preserves_arrival_order() {
@@ -20,7 +20,16 @@ fn decreasing_order_retains_original_indices() {
 }
 
 #[test]
-fn best_fit_prefers_tighter_later_bin() {
+fn best_fit_preserves_order_and_prefers_exact_fits() {
+    let lengths = [4, 7, 3, 6];
+    // Both bins can fit 3. Choosing the second leaves exactly 6 in the first.
+    assert_eq!(BestFit.pack(&lengths, 10), vec![vec![0, 3], vec![1, 2]]);
+    assert_eq!(BestFit.bin_count(&lengths, 10), 2);
+    assert_eq!(BestFit.pack(&[6, 6, 4], 10), vec![vec![0, 2], vec![1]]);
+}
+
+#[test]
+fn best_fit_decreasing_prefers_tighter_later_bin() {
     let lengths = [8, 6, 3, 1];
     let policy = seqpack::BestFitDecreasing;
     assert_eq!(policy.pack(&lengths, 10), vec![vec![0], vec![1, 2, 3]]);

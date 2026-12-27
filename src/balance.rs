@@ -1,5 +1,5 @@
 use crate::LongestProcessingTime;
-use crate::best_fit_decreasing::collect_bins;
+use crate::best_fit::collect_bins;
 use crate::packing::{Bins, descending};
 
 /// Estimate the bin count with Best Fit Decreasing, round it up to a multiple,
@@ -14,7 +14,7 @@ pub fn pack(lengths: &[usize], capacity: usize, multiple: usize) -> Option<Bins>
         return None;
     }
     let indices = descending(lengths);
-    let tight = collect_bins(lengths, &indices, capacity);
+    let tight = collect_bins(lengths, indices.iter().copied(), capacity);
     rebalance(lengths, capacity, multiple, tight, |n| {
         Some(LongestProcessingTime.spread(lengths, &indices, n))
     })
