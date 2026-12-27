@@ -1,0 +1,7 @@
+[package]
+name = "seqpack"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Deterministic sequence packing and token balancing for LLM training"
+repository = "https://github.com/dentiny/seqpack"
