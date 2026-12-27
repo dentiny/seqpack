@@ -1,10 +1,17 @@
-use seqpack::{Algorithm, Algorithm::*, Bins, bin_count, pack, pack_with};
+use seqpack::{BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing, PackingPolicy, pack};
 use std::cmp::Reverse;
 
+#[derive(Clone, Copy, PartialEq)]
+enum Scan {
+    Arrival,
+    LongestFirst,
+    TightestFit,
+}
+
 // Linear scans keep this independent of the tree and heap implementations.
-fn reference(lengths: &[usize], cap: usize, rule: Algorithm, multiple: Option<usize>) -> Bins {
+fn reference(lengths: &[usize], cap: usize, rule: Scan, multiple: Option<usize>) -> Bins {
     let mut order: Vec<_> = (0..lengths.len()).collect();
-    if rule != FirstFit {
+    if rule != Scan::Arrival {
         order.sort_by_key(|&i| Reverse(lengths[i]));
     }
     let mut bins = Bins::new();
@@ -12,7 +19,7 @@ fn reference(lengths: &[usize], cap: usize, rule: Algorithm, multiple: Option<us
     for &i in &order {
         let mut fits = (0..bins.len()).filter(|&j| loads[j] + lengths[i] <= cap);
         let fit = match rule {
-            BestFitDecreasing => fits.min_by_key(|&j| cap - loads[j]),
+            Scan::TightestFit => fits.min_by_key(|&j| cap - loads[j]),
             _ => fits.next(),
         };
         let j = fit.unwrap_or_else(|| {
@@ -51,6 +58,11 @@ fn reference(lengths: &[usize], cap: usize, rule: Algorithm, multiple: Option<us
 
 #[test]
 fn compare_small_inputs_with_linear_scans() {
+    let cases: [(&dyn PackingPolicy, Scan); 3] = [
+        (&FirstFit, Scan::Arrival),
+        (&FirstFitDecreasing, Scan::LongestFirst),
+        (&BestFitDecreasing, Scan::TightestFit),
+    ];
     // Enumerate every five-item input with lengths 0 through 4.
     for mut code in 0..5usize.pow(5) {
         let lengths = [(); 5].map(|_| {
@@ -59,13 +71,13 @@ fn compare_small_inputs_with_linear_scans() {
             size
         });
         for cap in [0, 3, 6] {
-            for rule in [FirstFit, FirstFitDecreasing, BestFitDecreasing] {
+            for (policy, rule) in cases {
                 let expected = reference(&lengths, cap, rule, None);
-                assert_eq!(pack_with(&lengths, cap, rule), expected);
-                assert_eq!(bin_count(&lengths, cap, rule), expected.len());
+                assert_eq!(policy.pack(&lengths, cap), expected);
+                assert_eq!(policy.bin_count(&lengths, cap), expected.len());
             }
             for multiple in [1, 2, 8] {
-                let expected = reference(&lengths, cap, BestFitDecreasing, Some(multiple));
+                let expected = reference(&lengths, cap, Scan::TightestFit, Some(multiple));
                 assert_eq!(pack(&lengths, cap, multiple), Some(expected));
             }
         }

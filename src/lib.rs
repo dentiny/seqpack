@@ -14,5 +14,5 @@ pub use best_fit_decreasing::BestFitDecreasing;
 pub use first_fit::FirstFit;
 pub use first_fit_decreasing::FirstFitDecreasing;
 pub use lpt::LongestProcessingTime;
-pub use packing::{Algorithm, Bins, bin_count, pack_with};
+pub use packing::Bins;
 pub use policy::{BalancingPolicy, PackingPolicy};
