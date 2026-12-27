@@ -1,4 +1,4 @@
-use seqpack::{BestFit, FirstFit, NextFit, PackingPolicy};
+use seqpack::{BestFit, FirstFit, NextFit, NextFitDecreasing, PackingPolicy};
 
 #[test]
 fn next_fit_never_reopens_a_closed_bin() {
@@ -6,6 +6,15 @@ fn next_fit_never_reopens_a_closed_bin() {
     let expected = vec![vec![0], vec![1], vec![2, 3, 4], vec![5], vec![6, 7]];
     assert_eq!(NextFit.pack(&lengths, 10), expected);
     assert_eq!(NextFit.bin_count(&lengths, 10), expected.len());
+}
+
+#[test]
+fn next_fit_decreasing_keeps_ties_stable_and_closed_bins_closed() {
+    let lengths = [3, 7, 4, 6, 3];
+    // The first 3 would fit beside 7, but the current bin contains 6 and 4.
+    let expected = vec![vec![1], vec![3, 2], vec![0, 4]];
+    assert_eq!(NextFitDecreasing.pack(&lengths, 10), expected);
+    assert_eq!(NextFitDecreasing.bin_count(&lengths, 10), expected.len());
 }
 
 #[test]
