@@ -131,6 +131,33 @@ Use `balance` directly for a strict equal-count split. When used with
 `Packer`, the capacity fallback can return the initial packing with unequal
 counts. The cost of merging grows with the number of ranks.
 
+## Packing statistics
+
+Compute statistics in one pass over existing bins with constant extra space.
+Packing policies incur no additional cost unless you request statistics.
+
+```rust
+use seqpack::{BestFit, PackingPolicy, PackingStats};
+
+let lengths = [12, 6];
+let bins = BestFit.pack(&lengths, 10);
+let stats = PackingStats::from_bins(&lengths, &bins, 10).unwrap();
+assert_eq!(stats.total_tokens, 18);
+assert_eq!(stats.padding_tokens, 4);
+assert_eq!(stats.overflow_tokens, 2);
+assert_eq!(stats.utilization(), Some(0.8));
+assert_eq!(stats.load_spread(), 6);
+```
+
+Each bin contributes up to its capacity to occupied slots. In this example
+the bins occupy 10 and 6 slots out of 20. The first bin exceeds capacity by
+two tokens and the second leaves four slots unused. Padding assumes a fixed
+capacity per bin. Load spread uses actual loads, including overflow.
+
+`from_bins` returns `None` for an out-of-range index. It counts repeated
+indices each time and includes any explicit empty bins. With no bins or
+zero capacity, utilization is undefined and returns `None`.
+
 ## Benchmarks
 
 Criterion is a development dependency. Run the suite in test mode to check
@@ -156,6 +183,7 @@ All lengths are positive and scale with capacity. Generation and correctness
 checks run outside the timed loop. Throughput is measured in sequences per
 second. Timings include any sorting and output allocation performed by the API.
 
+- Measure `stats/from-bins` on precomputed balanced bins.
 - Compare `nf/pack` and `nf/count` for the single-pass next-fit policy.
 - Compare `nfd/pack` and `nfd/count` with stable sorting included in both.
 - Compare `ff`, `ffd`, `bf` and `bfd` using `pack` for full placement or `count` for
