@@ -1,3 +1,4 @@
+use crate::segment_tree::SegmentTree;
 use crate::{Bins, PackingPolicy};
 
 /// Place each sequence in the earliest feasible bin, in input order.
@@ -14,6 +15,10 @@ impl PackingPolicy for FirstFit {
     }
 }
 
+/// Run [`place`] in the order given by `indices` and collect its assignments.
+///
+/// Bins appear in creation order. Each bin lists the original indices into
+/// `lengths` in the order the sequences were placed.
 pub(crate) fn collect(
     lengths: &[usize],
     capacity: usize,
@@ -29,6 +34,13 @@ pub(crate) fn collect(
     bins
 }
 
+/// Process `indices` in the supplied order and return the number of bins created.
+///
+/// Place each sequence in the earliest bin with enough room, opening a new bin
+/// if none fits. Oversized sequences get singleton bins that stay out of the tree.
+///
+/// Call `emit(bin_id, sequence_index)` once per placement. A no-op callback lets
+/// `bin_count` reuse the same logic without storing the assignments.
 pub(crate) fn place(
     lengths: &[usize],
     capacity: usize,
@@ -49,44 +61,4 @@ pub(crate) fn place(
         emit(id, i);
     }
     count
-}
-
-// Leaves follow bin creation order. None excludes unused and oversized
-// bins, whereas Some(0) still accepts a zero-length sequence.
-struct SegmentTree {
-    base: usize,
-    room: Vec<Option<usize>>,
-}
-
-impl SegmentTree {
-    fn new(n: usize) -> Self {
-        let base = n.next_power_of_two();
-        Self {
-            base,
-            room: vec![None; 2 * base],
-        }
-    }
-
-    fn find(&self, size: usize) -> Option<(usize, usize)> {
-        if self.room[1]? < size {
-            return None;
-        }
-        let mut node = 1;
-        while node < self.base {
-            node *= 2;
-            if self.room[node] < Some(size) {
-                node += 1;
-            }
-        }
-        Some((self.room[node]?, node - self.base))
-    }
-
-    fn update(&mut self, id: usize, remaining: usize) {
-        let mut node = self.base + id;
-        self.room[node] = Some(remaining);
-        while node > 1 {
-            node /= 2;
-            self.room[node] = self.room[node * 2].max(self.room[node * 2 + 1]);
-        }
-    }
 }
