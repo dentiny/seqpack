@@ -15,6 +15,10 @@ impl PackingPolicy for FirstFit {
     }
 }
 
+/// Run [`place`] in the order given by `indices` and collect its assignments.
+///
+/// Bins appear in creation order. Each bin lists the original indices into
+/// `lengths` in the order the sequences were placed.
 pub(crate) fn collect(
     lengths: &[usize],
     capacity: usize,
