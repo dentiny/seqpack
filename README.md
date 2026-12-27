@@ -82,6 +82,40 @@ initial limited placement, which may miss the requested bin-count multiple.
 For a limited count, use the returned bins' length. The existing
 `bin_count` method measures unrestricted placement.
 
+## Streaming best fit
+
+Use `StreamingPacker` when lengths arrive one at a time. Each push assigns a
+zero-based index and returns at most one completed bin. Process those bins as
+they arrive and consume `finish()` to retrieve the rest.
+
+```rust
+use seqpack::{Bins, StreamingPacker};
+
+let mut stream = StreamingPacker::new(10, 2).unwrap();
+let mut output = Bins::new();
+for length in [6, 7, 3, 4, 5] {
+    if let Some(bin) = stream.push(length) {
+        output.push(bin);
+    }
+}
+output.extend(stream.finish());
+assert_eq!(output, vec![vec![1, 2], vec![0, 3], vec![4]]);
+```
+
+The tightest feasible bin wins, with ties going to the oldest. When a new
+bin needs a slot and all slots are occupied, the fullest open bin is emitted.
+Full bins close immediately, so a later zero-length item cannot join them.
+Oversized items are emitted alone. Output follows completion order and may
+differ from batch best fit. Call `flush()` to emit one pending bin early
+without resetting the index. Cloning captures an independent in-memory snapshot.
+
+`StreamingPacker::with_limits(8192, 4, 16, 32)` keeps at most four open bins,
+each with at most 16 sequences, and emits a bin when at most 32 tokens remain.
+The open-bin and sequence limits must be positive. The two-argument constructor
+sets no sequence limit and closes at zero remaining tokens. Use a finite
+sequence limit to bound buffered indices even when many lengths are zero.
+With K open slots, each push takes O(log(K + 1)) amortized time.
+
 ## Combining policies
 
 `Packer` uses the chosen packing policy to determine the initial count and
@@ -210,6 +244,7 @@ All lengths are positive and scale with capacity. Generation and correctness
 checks run outside the timed loop. Throughput is measured in sequences per
 second. Timings include any sorting and output allocation performed by the API.
 
+- Measure `stream/4` and `stream/32` including all pushes and the final drain.
 - Measure `limited/nfd-4` and `limited/bfd-4` with at most four sequences per bin.
 - Measure `stats/from-bins` on precomputed balanced bins.
 - Compare `nf/pack` and `nf/count` for the single-pass next-fit policy.
