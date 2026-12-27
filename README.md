@@ -48,3 +48,22 @@ time using a min-heap.
 cargo test
 cargo clippy --all-targets --all-features -- -D warnings
 ```
+
+## Independent policies
+
+Use a concrete policy directly or accept any implementation of `PackingPolicy`
+or `BalancingPolicy` in generic code. The built-in packing policies override
+`bin_count` to skip building the output bins.
+
+```rust
+use seqpack::{BalancingPolicy, BestFitDecreasing, LongestProcessingTime, PackingPolicy};
+
+let lengths = [8, 6, 3, 1];
+let count = BestFitDecreasing.bin_count(&lengths, 10);
+assert_eq!(BestFitDecreasing.pack(&lengths, 10), vec![vec![0], vec![1, 2, 3]]);
+assert_eq!(LongestProcessingTime.balance(&lengths, count),
+           Some(vec![vec![0, 3], vec![1, 2]]));
+```
+
+Standalone balancing targets a bin count without enforcing capacity.
+Use `pack` when both balancing and capacity checks are required.
