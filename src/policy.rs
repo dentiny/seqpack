@@ -12,3 +12,9 @@ pub trait PackingPolicy {
         self.pack(lengths, capacity).len()
     }
 }
+
+/// Distribute all indices across a target number of bins without a capacity limit.
+/// Return None for zero bins. Empty bins are omitted.
+pub trait BalancingPolicy {
+    fn balance(&self, lengths: &[usize], bin_count: usize) -> Option<Bins>;
+}
