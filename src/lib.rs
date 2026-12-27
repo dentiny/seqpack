@@ -13,3 +13,5 @@ pub use first_fit::FirstFit;
 pub use policy::PackingPolicy;
 mod first_fit_decreasing;
 pub use first_fit_decreasing::FirstFitDecreasing;
+mod best_fit_decreasing;
+pub use best_fit_decreasing::BestFitDecreasing;

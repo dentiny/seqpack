@@ -1,4 +1,5 @@
-use crate::packing::{Bins, collect_bins, descending};
+use crate::best_fit_decreasing::collect_bins;
+use crate::packing::{Bins, descending};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
