@@ -1,7 +1,7 @@
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use seqpack::{
     BalancingPolicy, BestFit, BestFitDecreasing, Bins, FirstFit, FirstFitDecreasing, KarmarkarKarp,
-    LongestProcessingTime, NextFit, NextFitDecreasing, Packer, PackingPolicy, pack,
+    LongestProcessingTime, NextFit, NextFitDecreasing, Packer, PackingPolicy, PackingStats, pack,
 };
 use std::hint::black_box;
 mod support;
@@ -101,7 +101,11 @@ fn workload(c: &mut Criterion, shape: Shape, n: usize, cap: usize) {
     let packer = Packer::new(BestFitDecreasing)
         .with_capacity(cap)
         .with_multiple(8);
-    assert_eq!(packer.pack(lengths), pack(lengths, cap, 8));
+    let bins = pack(lengths, cap, 8).unwrap();
+    assert_eq!(packer.pack(lengths).unwrap(), bins);
+    group.bench_function("stats/from-bins", |b| {
+        b.iter(|| PackingStats::from_bins(black_box(lengths), black_box(&bins), cap).unwrap())
+    });
     group.bench_function("balanced/shared-sort", |b| {
         b.iter(|| pack(black_box(lengths), cap, 8))
     });

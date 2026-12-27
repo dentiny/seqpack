@@ -13,6 +13,7 @@ mod packer;
 mod packing;
 mod policy;
 mod segment_tree;
+mod stats;
 
 pub use balance::pack;
 pub use best_fit::BestFit;
@@ -26,3 +27,4 @@ pub use next_fit_decreasing::NextFitDecreasing;
 pub use packer::Packer;
 pub use packing::Bins;
 pub use policy::{BalancingPolicy, PackingPolicy};
+pub use stats::PackingStats;
