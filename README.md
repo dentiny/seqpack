@@ -27,9 +27,10 @@ Use `pack_with` for placement or `bin_count` to count bins without collecting
 their contents. Use `pack` for balanced placement with a target multiple.
 A zero multiple returns `None`.
 
-Balanced follows [Rollkit's packing policy](https://github.com/Adcock-AGI-Inc/rollkit/blob/66f439d58429c6118445b8d5b74cc152e6ba5338/trainkit/packing/binpack.py#L12-L67).
-It rounds the BFD count up to a multiple, then places each sequence in the
-lightest bin. If that exceeds capacity, it falls back to BFD when the initial
+Balanced packing uses Best Fit Decreasing (BFD) to estimate the bin count.
+It rounds that count up to the requested multiple, then uses Longest Processing
+Time first (LPT) to assign each sequence to the lightest bin.
+If a bin exceeds capacity, the algorithm falls back to BFD when the initial
 count was already aligned. Otherwise it tries successively larger multiples.
 Empty bins are omitted, so divisibility is not guaranteed for sparse inputs.
 
