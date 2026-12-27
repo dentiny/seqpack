@@ -17,8 +17,9 @@ fn spread(lengths: &[usize], indices: &[usize], n: usize) -> Bins {
     bins
 }
 
-/// Rollkit-style packing: estimate with BFD, then spread longest-first over
-/// the rounded bin count. Empty bins are omitted. Zero multiple is invalid.
+/// Estimate the bin count with Best Fit Decreasing, round it up to a multiple,
+/// then balance loads using Longest Processing Time first.
+/// Empty bins are omitted. A zero multiple returns `None`.
 ///
 /// ```
 /// assert_eq!(seqpack::pack(&[4, 3, 2, 1], 5, 2), Some(vec![vec![0, 3], vec![1, 2]]));
