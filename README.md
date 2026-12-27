@@ -6,25 +6,27 @@ back lists of original indices. The crate has no dependencies.
 ## Usage
 
 ```rust
-use seqpack::{Algorithm, bin_count, pack, pack_with};
+use seqpack::{FirstFitDecreasing, PackingPolicy, pack};
 
 let lengths = [4, 3, 2, 1];
 let balanced = pack(&lengths, 5, 2).unwrap();
-let bins = pack_with(&lengths, 5, Algorithm::FirstFitDecreasing);
+let bins = FirstFitDecreasing.pack(&lengths, 5);
 assert_eq!(balanced, bins);
-assert_eq!(bin_count(&lengths, 5, Algorithm::FirstFitDecreasing), 2);
+assert_eq!(FirstFitDecreasing.bin_count(&lengths, 5), 2);
 ```
 
 ## Choosing a strategy
 
 | Rust API | Placement |
 | --- | --- |
-| `Algorithm::FirstFit` | First feasible bin in input order |
-| `Algorithm::FirstFitDecreasing` | First feasible bin after sorting longest first |
-| `Algorithm::BestFitDecreasing` | Tightest feasible bin after sorting longest first |
+| `FirstFit` | First feasible bin in input order |
+| `FirstFitDecreasing` | First feasible bin after sorting longest first |
+| `BestFitDecreasing` | Tightest feasible bin after sorting longest first |
 
-Use `pack_with` for placement or `bin_count` to count bins without collecting
-their contents. Use `pack` for balanced placement with a target multiple.
+Import `PackingPolicy` to call `policy.pack(lengths, capacity)` or
+`policy.bin_count(lengths, capacity)`. To select a policy at runtime, use
+`&dyn PackingPolicy`. For balanced placement with a target multiple, call
+`seqpack::pack(lengths, capacity, multiple)`.
 A zero multiple returns `None`.
 
 Balanced packing uses Best Fit Decreasing (BFD) to estimate the bin count.
@@ -67,4 +69,4 @@ assert_eq!(LongestProcessingTime.balance(&lengths, count),
 ```
 
 Standalone balancing targets a bin count without enforcing capacity.
-Use `pack` when both balancing and capacity checks are required.
+Use `seqpack::pack` when both balancing and capacity checks are required.

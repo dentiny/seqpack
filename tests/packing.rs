@@ -1,29 +1,27 @@
-use seqpack::{Algorithm::*, bin_count, pack, pack_with};
+use seqpack::{BestFitDecreasing, FirstFit, FirstFitDecreasing, PackingPolicy, pack};
 
 #[test]
 fn stable_placement() {
     let lengths = [7, 6, 4, 2];
-    assert_eq!(
-        pack_with(&lengths, 10, FirstFit),
-        vec![vec![0, 3], vec![1, 2]]
-    );
+    assert_eq!(FirstFit.pack(&lengths, 10), vec![vec![0, 3], vec![1, 2]]);
     let lengths = [6, 5, 3, 2];
     assert_eq!(
-        pack_with(&lengths, 8, BestFitDecreasing),
+        BestFitDecreasing.pack(&lengths, 8),
         vec![vec![0, 3], vec![1, 2]]
     );
     assert_eq!(
-        pack_with(&[4, 4, 2, 2], 6, FirstFitDecreasing),
+        FirstFitDecreasing.pack(&[4, 4, 2, 2], 6),
         vec![vec![0, 2], vec![1, 3]]
     );
 }
 
 #[test]
 fn boundaries() {
-    for rule in [FirstFit, FirstFitDecreasing, BestFitDecreasing] {
-        assert_eq!(bin_count(&[], 0, rule), 0);
-        assert_eq!(pack_with(&[9, 0, 0], 0, rule), vec![vec![0], vec![1, 2]]);
-        assert_eq!(bin_count(&[usize::MAX, 1], usize::MAX, rule), 2);
+    let policies: [&dyn PackingPolicy; 3] = [&FirstFit, &FirstFitDecreasing, &BestFitDecreasing];
+    for policy in policies {
+        assert_eq!(policy.bin_count(&[], 0), 0);
+        assert_eq!(policy.pack(&[9, 0, 0], 0), vec![vec![0], vec![1, 2]]);
+        assert_eq!(policy.bin_count(&[usize::MAX, 1], usize::MAX), 2);
     }
     assert_eq!(pack(&[], 0, 0), None);
     assert_eq!(pack(&[1, 1], 2, usize::MAX), Some(vec![vec![0], vec![1]]));
